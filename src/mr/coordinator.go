@@ -66,8 +66,18 @@ func (c *Coordinator) Done() bool {
 // nReduce is the number of reduce tasks to use.
 func MakeCoordinator(sockname string, files []string, nReduce int) *Coordinator {
 	c := Coordinator{}
+	c.files = files
+	c.nReduce = nReduce
+	
+	c.mapTasks = make([]Task, len(files))
+	for i := range c.mapTasks {
+		c.mapTasks[i].status = Idle
+	}
 
-	// Your code here.
+	c.reduceTasks 	:= make([]Task, nReduce)
+	for i := range c.reduceTasks {
+		c.reduceTasks[i].status = Idle
+	}
 
 
 	c.server(sockname)
