@@ -5,11 +5,26 @@ import "net"
 import "os"
 import "net/rpc"
 import "net/http"
+import "sync"
+import "time"
 
+const (
+	Idle = "idle"
+	InProgress = "in progress"
+	IsDone = "done"
+)
 
 type Coordinator struct {
-	// Your definitions here.
+	mu 			sync.Mutex
+	mapTasks 	[]Task
+	reduceTasks []Task
+	nReduce 	int
+	files 		[]string
+}
 
+type Task struct {
+	startTime 	time.Time
+	status		string
 }
 
 // Your code here -- RPC handlers for the worker to call.
