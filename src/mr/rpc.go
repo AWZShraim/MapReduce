@@ -1,23 +1,21 @@
 package mr
 
-//
-// RPC definitions.
-//
-// remember to capitalize all names.
-//
+const (
+		MapTask = "map"
+		ReduceTask = "reduce"
+		WaitTask = "wait"
+		ExitTask = "exit"
+	)
 
-//
-// example to show how to declare the arguments
-// and reply for an RPC.
-//
+type GetTaskArgs struct {
 
-type ExampleArgs struct {
-	X int
 }
 
-type ExampleReply struct {
-	Y int
+type GetTaskReply struct {
+	FileName string
+	NReduce int
+	NMap int
+	TaskNumber int
+	TaskType string
 }
-
-// Add your RPC definitions here.
 

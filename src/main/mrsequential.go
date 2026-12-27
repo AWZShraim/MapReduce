@@ -59,7 +59,10 @@ func main() {
 	sort.Sort(ByKey(intermediate))
 
 	oname := "mr-out-0"
-	ofile, _ := os.Create(oname)
+	ofile, err := os.Create(oname)
+	if err != nil {
+		log.Fatalf("cannot create %v", oname)
+	}
 
 	//
 	// call Reduce on each distinct key in intermediate[],
