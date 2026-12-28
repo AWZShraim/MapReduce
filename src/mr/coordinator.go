@@ -27,16 +27,7 @@ type Task struct {
 	status		string
 }
 
-// Your code here -- RPC handlers for the worker to call.
-
-// an example RPC handler.
-//
-// the RPC argument and reply types are defined in rpc.go.
-func (c *Coordinator) Example(args *ExampleArgs, reply *ExampleReply) error {
-	reply.Y = args.X + 1
-	return nil
-}
-
+// GetTask Handler
 func (c *Coordinator) GetTask(args *GetTaskArgs, reply *GetTaskReply) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -89,6 +80,18 @@ func (c *Coordinator) GetTask(args *GetTaskArgs, reply *GetTaskReply) error {
 	return nil
 }
 
+func (c *Coordinator) ReportTask(args *ReportTaskArgs, reply *ReportTaskReply) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if args.TaskType == MapTask {
+		c.mapTasks[args.TaskNumber].status = IsDone
+	} else if args.TaskType == ReduceTask {
+		c.reduceTasks[args.TaskNumber].status = IsDone
+	}
+
+	return nil
+}
+
 
 // start a thread that listens for RPCs from worker.go
 func (c *Coordinator) server(sockname string) {
@@ -105,12 +108,15 @@ func (c *Coordinator) server(sockname string) {
 // main/mrcoordinator.go calls Done() periodically to find out
 // if the entire job has finished.
 func (c *Coordinator) Done() bool {
-	ret := false
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for i := range c.reduceTasks {
+		if c.reduceTasks[i].status != IsDone{
+			return false
+		}
+	}
 
-	// Your code here.
-
-
-	return ret
+	return true
 }
 
 // create a Coordinator.
