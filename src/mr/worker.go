@@ -5,6 +5,7 @@ import "log"
 import "net/rpc"
 import "hash/fnv"
 import "os"
+import "time"
 
 
 // Map functions return a slice of KeyValue.
@@ -23,17 +24,46 @@ func ihash(key string) int {
 
 var coordSockName string // socket for coordinator
 
+func doMap(fileName string, taskNumber int, nReduce int, mapf func(string, string) []KeyValue) {
+
+}
+
+func doReduce(taskNumber int, nMap int, reducef func(string, []string) string) {
+
+}
+
 
 // main/mrworker.go calls this function.
 func Worker(sockname string, mapf func(string, string) []KeyValue,
 	reducef func(string, []string) string) {
-
 	coordSockName = sockname
+	
+	for {
+		args := GetTaskArgs{}
+		reply := GetTaskReply{}
+		ok := call("Coordinator.GetTask", &args, &reply)
+		if !ok {
+			return
+		}
 
-	// Your worker implementation here.
-
-	// uncomment to send the Example RPC to the coordinator.
-	// CallExample()
+		switch reply.TaskType {
+		case MapTask:
+			doMap(reply.FileName, reply.TaskNumber, reply.NReduce, mapf)
+			argsR := ReportTaskArgs{TaskNumber: reply.TaskNumber, TaskType: MapTask}
+			replyR := ReportTaskReply{}
+			call("Coordinator.ReportTask", &argsR, &replyR)
+		case ReduceTask:
+			doReduce(reply.TaskNumber, reply.NMap, reducef)
+			argsR := ReportTaskArgs{TaskNumber: reply.TaskNumber, TaskType: ReduceTask}
+			replyR := ReportTaskReply{}
+			call("Coordinator.ReportTask", &argsR, &replyR)
+		case WaitTask:
+			time.Sleep(time.Second)
+		case ExitTask:
+			return
+		}
+	}
+	
 
 }
 
