@@ -7,6 +7,7 @@ import "hash/fnv"
 import "os"
 import "time"
 import "encoding/json"
+import "sort"
 
 
 // Map functions return a slice of KeyValue.
@@ -14,6 +15,11 @@ type KeyValue struct {
 	Key   string
 	Value string
 }
+
+	type ByKey []KeyValue
+	func (a ByKey) Len() int			{ return len(a)}
+	func (a ByKey) Swap(i, j int)		{ a[i], a[j] = a[j], a[i] }
+	func (a ByKey) Less(i, j int) bool	{return a[i].Key < a[j].Key}
 
 // use ihash(key) % NReduce to choose the reduce
 // task number for each KeyValue emitted by Map.
@@ -56,7 +62,51 @@ func doMap(fileName string, taskNumber int, nReduce int, mapf func(string, strin
 }
 
 func doReduce(taskNumber int, nMap int, reducef func(string, []string) string) {
+	var kva []KeyValue
+	for i := range nMap {
+		name := fmt.Sprintf("mr-%d-%d", i, taskNumber)
 
+		file, err := os.Open(name)
+		if err != nil {
+			log.Fatalf("cannot open %v", name)
+		}
+
+		dec := json.NewDecoder(file)
+		for  {
+			var kv KeyValue
+			if err := dec.Decode(&kv); err != nil {
+				break
+			}
+			kva = append(kva, kv)
+		}
+		file.Close()
+	}
+
+	sort.Sort(ByKey(kva))
+
+	outName := fmt.Sprintf("mr-out-%d", taskNumber)
+	tmp ,err := os.CreateTemp(".", "mr-tmp-*")
+	if err != nil {
+		log.Fatalf("cannot create %v", outName)
+	}
+
+	i := 0
+	for i < len(kva) {
+		j := i + 1
+		for j < len(kva) && kva[j].Key == kva[i].Key {
+			j++
+		}
+		values := []string{}
+		for k := i; k < j; k++ {
+			values = append(values, kva[k].Value)
+		}
+		output := reducef(kva[i].Key, values)
+		fmt.Fprintf(tmp, "%v %v\n", kva[i].Key, output)
+		i = j 
+	}
+
+	tmp.Close()
+	os.Rename(tmp.Name(), outName)
 }
 
 
