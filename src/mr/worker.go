@@ -6,6 +6,7 @@ import "net/rpc"
 import "hash/fnv"
 import "os"
 import "time"
+import "encoding/json"
 
 
 // Map functions return a slice of KeyValue.
@@ -25,7 +26,33 @@ func ihash(key string) int {
 var coordSockName string // socket for coordinator
 
 func doMap(fileName string, taskNumber int, nReduce int, mapf func(string, string) []KeyValue) {
+	contents, err := os.ReadFile(fileName)
+	if err != nil {
+		log.Fatalf("cannot read %v", fileName)
+	}
+	kva := mapf(fileName, string(contents))
+	buckets := make([][]KeyValue, nReduce)
 
+	for _, kv := range kva {
+		b := ihash(kv.Key) % nReduce
+		buckets[b] = append(buckets[b], kv)
+	}
+
+	for b, bucket := range buckets {
+		name := fmt.Sprintf("mr-%d-%d", taskNumber, b)
+		tmp, err := os.CreateTemp(".", "mr-tmp-*")
+		if err != nil {
+			log.Fatalf("cannot create %v", name)
+		}
+
+		enc := json.NewEncoder(tmp)
+		for _, kv := range bucket {
+			enc.Encode(&kv)
+		}
+
+		tmp.Close()
+		os.Rename(tmp.Name(), name)
+	}
 }
 
 func doReduce(taskNumber int, nMap int, reducef func(string, []string) string) {
