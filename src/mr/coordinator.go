@@ -132,7 +132,7 @@ func MakeCoordinator(sockname string, files []string, nReduce int) *Coordinator 
 		c.mapTasks[i].status = Idle
 	}
 
-	c.reduceTasks 	:= make([]Task, nReduce)
+	c.reduceTasks = make([]Task, nReduce)
 	for i := range c.reduceTasks {
 		c.reduceTasks[i].status = Idle
 	}
